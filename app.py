@@ -12,6 +12,7 @@
   ✅ Docker 镜像瘦身（.dockerignore + 单层构建）
 """
 import http.server
+import hashlib
 import json
 import urllib.request
 import urllib.parse
@@ -70,10 +71,10 @@ COOKIE_FILE = os.path.join(DATA_DIR, ".kongfz_cookies.json")
 kongfz_cookie.STORAGE_FILE = COOKIE_FILE
 
 # 首次部署：从环境变量读取 Cookie
+# 环境变量存在时无条件写回本地文件（不做在线验证，避免启动时因 Cookie 失效/网络抖动而拖慢或误判）
 _kfz_cookie_env = os.environ.get("KONGFZ_COOKIE", "").strip()
 if _kfz_cookie_env:
-    if not os.path.exists(COOKIE_FILE) or not kongfz_cookie.test_cookie(_kfz_cookie_env):
-        kongfz_cookie.save_cookie(_kfz_cookie_env, verified=True)
+    kongfz_cookie.save_cookie(_kfz_cookie_env, verified=True)
     try:
         del os.environ["KONGFZ_COOKIE"]
     except KeyError:
@@ -676,15 +677,35 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(f.read())
 
     def serve_html(self):
-        self.send_response(200)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Cache-Control", "no-cache")
-        self.end_headers()
+        # iOS Safari 缓存根治：HTML 必须每次校验，且带 ETag/Last-Modified 供校验
+        data = b"<h1>index.html not found</h1>"
+        etag = '"none"'
+        mtime = None
         if os.path.exists(HTML_FILE):
             with open(HTML_FILE, "rb") as f:
-                self.wfile.write(f.read())
-        else:
-            self.wfile.write(b"<h1>index.html not found</h1>")
+                data = f.read()
+            etag = '"%s"' % hashlib.md5(data).hexdigest()
+            mtime = os.path.getmtime(HTML_FILE)
+        inm = self.headers.get("If-None-Match")
+        if inm and inm == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache, must-revalidate")
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("ETag", etag)
+        if mtime:
+            self.send_header(
+                "Last-Modified",
+                time.strftime("%a, %d %b %Y %H:%M:%S GMT", time.gmtime(mtime)),
+            )
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def send_json(self, data):
         """发送 JSON 响应，超过 1KB 自动 Gzip 压缩"""

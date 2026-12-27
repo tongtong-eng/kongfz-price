@@ -1,0 +1,16 @@
+# Render 蓝图配置（Blueprints）
+# 在 Render 控制台「New → Blueprint」选中仓库即可一键部署
+services:
+  - type: web
+    name: kongfz-price
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: KONGFZ_COOKIE
+        sync: false   # 敏感值，部署后手动在 Render 后台填
+      - key: ACCESS_TOKEN
+        sync: false   # 可选，未设置则网站保持开放
+      # PORT 由 Render 自动注入，无需手动配置
