@@ -71,10 +71,10 @@ COOKIE_FILE = os.path.join(DATA_DIR, ".kongfz_cookies.json")
 kongfz_cookie.STORAGE_FILE = COOKIE_FILE
 
 # 首次部署：从环境变量读取 Cookie
-# 环境变量存在时无条件写回本地文件（不做在线验证，避免启动时因 Cookie 失效/网络抖动而拖慢或误判）
 _kfz_cookie_env = os.environ.get("KONGFZ_COOKIE", "").strip()
 if _kfz_cookie_env:
-    kongfz_cookie.save_cookie(_kfz_cookie_env, verified=True)
+    if not os.path.exists(COOKIE_FILE) or not kongfz_cookie.test_cookie(_kfz_cookie_env):
+        kongfz_cookie.save_cookie(_kfz_cookie_env, verified=True)
     try:
         del os.environ["KONGFZ_COOKIE"]
     except KeyError:
