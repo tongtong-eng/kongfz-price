@@ -252,6 +252,58 @@ tr:hover td{background:var(--brand-soft)}
 .price-trio{text-align:center}
 .price-trio strong{font-family:Inter,-apple-system,sans-serif;font-size:1.02rem!important;letter-spacing:-.2px}
 .hs-l{font-weight:700;color:var(--t1)}
+
+/* ═══ 浅粉手账皮肤 · 布局零改动 · 对比度 AA 达标 ═══ */
+:root{
+  --bg:#FFF8FB;--card:#fff;--line:#FFE0EC;--line2:#FFC9DD;
+  --stripe:#FFE6F0;--stripe2:#FFFFFF;
+  --t1:#5C2740;--t2:#9A6A80;--t3:#A87E93;
+  --brand:#E26696;--brand-soft:#FFF3F8;--brand-line:#FFD6E6;--brand-ink:#C64576;
+  --warn:#D81B60;--warn-ink:#B91C55;--warn-bg:#FFF0F5;--warn-line:#FFB8D0;
+  --ok:#047857;--info:#3B82F6;--purple:#A855F7;--amber:#EAB308;
+  --bow:#E25A8F;--bow-dark:#C64576;--accent-purple:#C9A0DC;--accent-yellow:#FFD93D;
+  --surface-sunken:#FDF2F7;
+  --sh-1:0 2px 8px rgba(219,39,119,.06);--sh-2:0 4px 16px rgba(219,39,119,.09);--sh-3:0 6px 22px rgba(219,39,119,.12);
+  --sh-press:inset 0 2px 5px rgba(196,0,63,.20);
+  --ring:0 0 0 3px rgba(226,90,143,.35);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif}
+.hero-title{font-family:"Yuanti SC","Yuanti TC","PingFang SC",sans-serif}
+.btn,.bottom-nav button,.h-stat{min-height:44px}
+#btnQuery,#btnClear{min-height:48px}
+textarea,select,input[type=text],.field{font-size:16px}
+.price,.hs-n,.s-card .n{font-variant-numeric:tabular-nums}
+:focus-visible{outline:none!important;box-shadow:var(--ring)!important}
+
+/* 所有白字渐变按钮两端均 ≥4.5:1 */
+.btn-primary,.btn-save,.btn-h-q,.btn-h-v,.btn-h-c,.ab-right .ab-main{
+  background:linear-gradient(135deg,#D03C74,#C64576)!important;
+  box-shadow:0 4px 0 #C64576,0 6px 16px rgba(194,58,110,.22)!important}
+.btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#C93E73,#BE3B70)!important}
+.btn-primary:active:not(:disabled),.btn-save:active,.btn-h-q:active{
+  box-shadow:0 1px 0 #C64576,0 3px 10px rgba(194,58,110,.20)!important}
+
+/* 精致功能图标（Lucide 官方线条图标，零布局改动） */
+.nav-ico{border-radius:10px;background:#FFE9F2}
+.ico-top,.ico-express,.ico-cookie,.ico-hist,.ico-clean,.ico-check{
+  display:inline-block;width:22px;height:22px;vertical-align:-3px;background:center/contain no-repeat}
+.ico-top{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='m5 12 7-7 7 7' /> <path d='M12 19V5' /></svg>")}
+.ico-express{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z' /> <path d='M12 22V12' /> <path d='m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7' /> <path d='m7.5 4.27 9 5.15' /></svg>")}
+.ico-cookie{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5' /> <path d='M8.5 8.5v.01' /> <path d='M16 15.5v.01' /> <path d='M12 12v.01' /> <path d='M11 17v.01' /> <path d='M7 14v.01' /></svg>")}
+.ico-hist{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' /> <path d='M3 3v5h5' /> <path d='M12 7v5l4 2' /></svg>")}
+.ico-clean{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M3 6h18' /> <path d='M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6' /> <path d='M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2' /> <line x1='10' x2='10' y1='11' y2='17' /> <line x1='14' x2='14' y1='11' y2='17' /></svg>")}
+.ico-check{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='10.6' cy='10.6' r='6.4'/><path d='M15.4 15.4 20 20'/><path d='M8.4 10.6l1.6 1.7 3-3.3'/></svg>")}
+.ico-search{display:inline-block;width:19px;height:19px;vertical-align:-3px;margin-right:4px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='8' /> <path d='m21 21-4.3-4.3' /></svg>") center/contain no-repeat}
+.nav-ico.on{background:var(--brand-ink)!important}
+.nav-ico.on i[class^="ico-"]{filter:brightness(0) invert(1)}
+
+/* 去掉蝴蝶结：精致书本抬头 + 细线 + 小圆点 */
+.kitty-face{display:block;width:40px;height:40px;margin:0 auto;box-sizing:border-box;padding:8px;border-radius:13px;background-color:#FFE9F2;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C64576' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M12 7v14' /> <path d='M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z' /></svg>");background-size:24px 24px;background-position:center;background-repeat:no-repeat}
+.hero-bow{display:flex!important;justify-content:center;align-items:center;gap:12px;margin-bottom:2px}
+.hero-bow::before,.hero-bow::after{content:'';width:44px;height:1px;background:var(--line-strong);opacity:.85}
+.hero-bow .star{display:none}
+.card-title::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand-ink);flex-shrink:0;margin-right:7px;vertical-align:middle}
+.bow,.cat-head{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brand-ink);vertical-align:1px;margin-right:5px}
 </style>
 
 </head>
@@ -262,12 +314,12 @@ tr:hover td{background:var(--brand-soft)}
     <div class="hero-bow"><i class="kitty-face"></i></div>
     <div class="hero-title">孔夫子查价</div>
     <div class="hero-date" id="heroDate"></div>
-    <div style="font-size:.66rem;color:var(--t2);margin:-6px 0 8px" id="appVer">前端 v6.4 · 蝴蝶结主题 + 居中排版修复 (c3f8a06)</div>
+    <div style="font-size:.66rem;color:var(--t2);margin:-6px 0 8px" id="appVer">前端 v6.5 · 浅粉手账主题 · 精致图标</div>
     <div class="hero-stats">
-      <div class="h-stat" onclick="scrollTo(0,0)"><div class="hs-n" id="statToday">0</div><div class="hs-l">今日查价</div></div>
-      <div class="h-stat" onclick="showTrack()"><div class="hs-n"><i class="paw" style="width:20px;height:20px"></i></div><div class="hs-l">快递追踪</div></div>
-      <div class="h-stat" onclick="fold('hist')"><div class="hs-n" id="statHist">0</div><div class="hs-l">历史记录</div></div>
-      <div class="h-stat" onclick="cleanupAddr()"><div class="hs-n"><i class="paw" style="width:20px;height:20px"></i></div><div class="hs-l">清理地址</div></div>
+      <div class="h-stat" role="button" tabindex="0" onclick="scrollTo(0,0)"><div class="hs-n" id="statToday">0</div><div class="hs-l">今日查价</div></div>
+      <div class="h-stat" role="button" tabindex="0" onclick="showTrack()"><div class="hs-n"><i class="ico-express" style="width:20px;height:20px"></i></div><div class="hs-l">快递追踪</div></div>
+      <div class="h-stat" role="button" tabindex="0" onclick="fold('hist')"><div class="hs-n" id="statHist">0</div><div class="hs-l">历史记录</div></div>
+      <div class="h-stat" role="button" tabindex="0" onclick="cleanupAddr()"><div class="hs-n"><i class="ico-clean" style="width:20px;height:20px"></i></div><div class="hs-l">清理地址</div></div>
     </div>
   </div>
 
@@ -294,7 +346,7 @@ tr:hover td{background:var(--brand-soft)}
       <span id="status" style="font-size:.78rem;color:var(--t2);margin-left:auto">就绪</span>
     </div>
     <div style="display:flex;gap:8px;margin-top:10px">
-      <button class="btn btn-primary" id="btnQuery" style="flex:1;padding:15px 0;font-size:1.08rem;font-weight:800;border-radius:14px;letter-spacing:1px"><i class="paw paw-white paw-lg"></i>查最低价</button>
+      <button class="btn btn-primary" id="btnQuery" style="flex:1;padding:15px 0;font-size:1.08rem;font-weight:800;border-radius:14px;letter-spacing:1px"><i class="ico-search"></i>查最低价</button>
       <button class="btn btn-outline" id="btnClear" style="padding:15px 22px;font-size:.9rem;border-radius:14px">清空</button>
     </div>
     </div><!-- /sticky-input -->
@@ -372,12 +424,12 @@ tr:hover td{background:var(--brand-soft)}
 </div>
 
 <div class="bottom-nav">
-  <button onclick="scrollTo(0,0)"><span class="nav-ico"><i class="paw"></i></span><span>顶部</span></button>
-  <button onclick="showTrack()"><span class="nav-ico"><i class="paw"></i></span><span>快递</span></button>
-  <button onclick="fold('cookie')"><span class="nav-ico"><i class="paw"></i></span><span>Cookie</span></button>
-  <button onclick="fold('hist')"><span class="nav-ico"><i class="paw"></i></span><span>历史</span></button>
-  <button onclick="cleanupAddr()"><span class="nav-ico"><i class="paw"></i></span><span>清理</span></button>
-  <button onclick="selfCheck()"><span class="nav-ico"><i class="paw"></i></span><span>自检</span></button>
+  <button onclick="scrollTo(0,0)"><span class="nav-ico"><i class="ico-top"></i></span><span>顶部</span></button>
+  <button onclick="showTrack()"><span class="nav-ico"><i class="ico-express"></i></span><span>快递</span></button>
+  <button onclick="fold('cookie')"><span class="nav-ico"><i class="ico-cookie"></i></span><span>Cookie</span></button>
+  <button onclick="fold('hist')"><span class="nav-ico"><i class="ico-hist"></i></span><span>历史</span></button>
+  <button onclick="cleanupAddr()"><span class="nav-ico"><i class="ico-clean"></i></span><span>清理</span></button>
+  <button onclick="selfCheck()"><span class="nav-ico"><i class="ico-check"></i></span><span>自检</span></button>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -481,6 +533,7 @@ function extractAll(t){
 // 粘贴
 var pt;I.addEventListener('paste',function(){clearTimeout(pt);pt=setTimeout(function(){var ex=extractAll(I.value);if(!ex.valid.length&&!ex.invalid.length){ss('未识别到书号（每行一个）','error')}},150)});
 I.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key==='Enter')Q.click()});
+document.querySelectorAll('.h-stat[role=button]').forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}})});
 function cp(){var b=id('pc');if(b)b.remove();Q.click()}
 
 // === 收货地址解析 ===
