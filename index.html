@@ -1236,6 +1236,14 @@ function buildQuoteTableCanvas(rows){
       var sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);
       var dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
       ctx.drawImage(im,bx-dw/2,by-dh/2,dw,dh);
+      // 抹掉右下角「孔夫子旧书网 www.kongfz.com」水印：局部缩小再放大做模糊（不依赖 ctx.filter，全浏览器可用）
+      var iw=im.naturalWidth,ih=im.naturalHeight;
+      var fx=0.66,fy=0.87,fw=0.34,fh=0.13;
+      var tmp=document.createElement('canvas');tmp.width=4;tmp.height=2;
+      tmp.getContext('2d').drawImage(im,iw*fx,ih*fy,iw*fw,ih*fh,0,0,4,2);
+      ctx.save();ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(tmp,0,0,4,2,bx-dw/2+dw*fx,by-dh/2+dh*fy,dw*fw,dh*fh);
+      ctx.restore();
     }else{
       ctx.fillStyle='#B9A3AF';ctx.font='12px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillText('无图',bx,by+1);
