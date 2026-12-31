@@ -1149,8 +1149,7 @@ function quoteTableImage(){
     return {
       title:(r.title||'—'),
       isbn:(r.isbn||''),
-      img:(c.img||''),
-      price:singleSuggest(c.price+c.shipping)
+      img:(c.img||'')
     };
   });
   // 预加载封面（kfzimg 允许跨域；加载失败/超时给占位）
@@ -1192,8 +1191,8 @@ function _wrapLines(ctx,text,maxW,maxLines){
 
 function buildQuoteTableCanvas(rows){
   var W=900,pad=24,tbW=W-pad*2;            // 表格宽 852
-  var cols=[132,380,186,154];               // 封面 书名 书号 建议价格
-  var aligns=['center','left','left','center'];
+  var cols=[132,500,220];                   // 封面 书名 书号
+  var aligns=['center','left','left'];
   var headH=46,rowH=156,topH=96,footH=56;
   var H=topH+headH+rows.length*rowH+footH;
   var c=document.createElement('canvas');c.width=W;c.height=H;
@@ -1215,7 +1214,7 @@ function buildQuoteTableCanvas(rows){
   // 表头
   var hy=topH;
   ctx.fillStyle='#FFF0F6';ctx.fillRect(pad,hy,tbW,headH);
-  var heads=['封面','书名','书号','建议价格'];
+  var heads=['封面','书名','书号'];
   var cx=pad;
   ctx.font='bold 16px '+FONT;ctx.fillStyle='#7A3D58';ctx.textBaseline='middle';
   heads.forEach(function(h,i){
@@ -1259,10 +1258,6 @@ function buildQuoteTableCanvas(rows){
     // 书号
     ctx.fillStyle='#55555E';ctx.font='15px "SF Mono",Menlo,Consolas,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
     ctx.fillText(row.isbn,x+12,ry+rowH/2);
-    x+=cols[2];
-    // 建议价格
-    ctx.fillStyle='#E25A8F';ctx.font='bold 24px '+FONT;ctx.textAlign='center';
-    ctx.fillText('¥'+row.price.toFixed(1),x+cols[3]/2,ry+rowH/2);
     // 行分隔线
     ctx.strokeStyle='#F0E1E9';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(pad,ry+rowH+.5);ctx.lineTo(pad+tbW,ry+rowH+.5);ctx.stroke();
