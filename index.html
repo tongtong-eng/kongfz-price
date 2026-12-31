@@ -1977,13 +1977,41 @@ function markHandled(orderId){
     .catch(function(){toast('网络错误');if(btn){btn.disabled=0;btn.textContent='✅ 已处理'}});
 }
 
-var _tkOrders=[],_tkPage=1,_tkPhone='',_tkFilter='';
+var _tkOrders=[],_tkPage=1,_tkPhone='',_tkFilter='',_tkKw='',_tkTotal=0;
 
 // 设置订单状态筛选并重新渲染
 function setTkFilter(f){
   _tkFilter=f;
   var el=id('tkRes');
-  if(el)renderTkOrders(el,{orders:_tkOrders,total:_tkOrders.length});
+  if(el)renderTkOrders(el,{orders:_tkOrders,total:_tkTotal||_tkOrders.length});
+}
+
+// 按书名/书号/单号关键词筛选：只重绘卡片区，输入框不失焦
+function setTkKw(v){
+  _tkKw=v||'';
+  var list=tkFilteredOrders();
+  var c=id('tkCards');if(c)c.innerHTML=tkCardsHtml(list);
+  var cnt=id('tkCount');
+  if(cnt)cnt.innerHTML='共找到 <strong>'+(_tkTotal||_tkOrders.length)+'</strong> 条订单 · 显示 <strong>'+list.length+'</strong> 条';
+  var cl=id('tkKwClear');if(cl)cl.style.display=_tkKw?'flex':'none';
+}
+
+// 状态 + 关键词过滤：不改 _tkOrders 原始顺序，卡片用原始下标操作
+function tkFilteredOrders(){
+  var orders=_tkOrders||[];
+  if(_tkFilter==='signed')orders=orders.filter(function(o){return trackStatus(o).text==='已签收'});
+  else if(_tkFilter==='intransit')orders=orders.filter(function(o){var t=trackStatus(o).text;return t!=='已签收'&&t!=='已取消'&&t!=='驿站未取'&&t!=='待领取'&&t!=='驿站'&&t!=='暂存'&&o.shipment_num});
+  else if(_tkFilter==='pickup')orders=orders.filter(function(o){var t=trackStatus(o).text;return t==='待领取'||t==='驿站未取'||t==='驿站'||t==='暂存'});
+  else if(_tkFilter==='notpick')orders=orders.filter(function(o){var t=trackStatus(o).text;return (t==='已签收'&&o.shipment_num&&!(o.picked_up))||t==='待领取'||t==='驿站未取'||t==='驿站'||t==='暂存'});
+  var kw=(_tkKw||'').trim().toLowerCase();
+  if(kw){
+    orders=orders.filter(function(o){
+      var s=(o.shipment_num||'')+' '+(o.shipping_company||'')+' '+(o.receiver_name||'')+' ';
+      (o.items||[]).forEach(function(it){s+=' '+(it.name||'')+' '+(it.isbn||'')+' ';});
+      return s.toLowerCase().indexOf(kw)>=0;
+    });
+  }
+  return orders;
 }
 
 // 粘贴/输入含手机号的文本时自动识别手机号并查询
@@ -2004,6 +2032,7 @@ function tkSearch(page){
   if(m&&raw!==phone)p.value=phone;
   if(page===undefined||page===null)page=1;
   btn.disabled=1;btn.textContent='⏳ 查询中...';
+  if(page===1)_tkKw='';
   _tkPhone=phone;_tkPage=page;
   var el=id('tkRes');if(!el)return;
   el.innerHTML='<div style="text-align:center;padding:20px;color:var(--t3)">⏳ 查询中...</div>';
@@ -2014,6 +2043,7 @@ function tkSearch(page){
       btn.disabled=0;btn.textContent='🔍 查询';
       if(d.error){el.innerHTML='<div style="color:var(--warn);text-align:center;padding:14px;background:var(--warn-bg);border-radius:8px">❌ '+d.error+'</div>';return}
       _tkOrders=d.orders||[];
+      _tkTotal=d.total||_tkOrders.length;
       if(!_tkOrders.length){
         el.innerHTML='<div class="empty-state" style="padding:30px">📭 没有找到这个手机号的订单</div>';
         return;
@@ -2028,18 +2058,20 @@ function tkSearch(page){
 
 function renderTkOrders(el, d){
   var allOrders=d.orders||[];
-  // 按状态筛选
-  var orders=allOrders;
-  if(_tkFilter==='signed')orders=allOrders.filter(function(o){return trackStatus(o).text==='已签收'});
-  else if(_tkFilter==='intransit')orders=allOrders.filter(function(o){var t=trackStatus(o).text;return t!=='已签收'&&t!=='已取消'&&t!=='驿站未取'&&t!=='待领取'&&t!=='驿站'&&t!=='暂存'&&o.shipment_num});
-  else if(_tkFilter==='pickup')orders=allOrders.filter(function(o){var t=trackStatus(o).text;return t==='待领取'||t==='驿站未取'||t==='驿站'||t==='暂存'});
-  else if(_tkFilter==='notpick')orders=allOrders.filter(function(o){var t=trackStatus(o).text;return (t==='已签收'&&o.shipment_num&&!(o.picked_up))||t==='待领取'||t==='驿站未取'||t==='驿站'||t==='暂存'});
-  var hasTrackCount=orders.filter(function(o){return o.shipment_num}).length;
-  var h='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px"><span style="font-size:.78rem;color:var(--t2)">共找到 <strong>'+d.total+'</strong> 条订单 · 显示 <strong>'+orders.length+'</strong> 条</span>';
+  var orders=tkFilteredOrders();
+  var total=(d.total!=null?d.total:allOrders.length);
+  if(!_tkTotal)_tkTotal=total;
+  var hasTrackCount=allOrders.filter(function(o){return o.shipment_num}).length;
+  var h='<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px"><span id="tkCount" style="font-size:.78rem;color:var(--t2)">共找到 <strong>'+total+'</strong> 条订单 · 显示 <strong>'+orders.length+'</strong> 条</span>';
   if(hasTrackCount){
     h+='<button onclick="copyAllTrack()" style="padding:7px 14px;border-radius:8px;border:none;background:#a855f7;color:#fff;font-weight:600;font-size:.8rem;cursor:pointer">📋 一键复制全部物流</button>';
     h+='<button onclick="copyToBuyerTrack()" style="padding:7px 14px;border-radius:8px;border:none;background:#10b981;color:#fff;font-weight:600;font-size:.8rem;cursor:pointer">📤 发给买家</button>';
   }
+  h+='</div>';
+  // 关键词筛选框：按书名 / 书号 / 单号实时过滤这个人的订单
+  h+='<div style="display:flex;gap:6px;margin-bottom:8px">';
+  h+='<input id="tkKw" type="text" placeholder="🔎 按书名 / 书号 / 单号筛选这个人的订单" value="'+esc(_tkKw)+'" oninput="setTkKw(this.value)" style="flex:1;min-width:0;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;font-size:.85rem;outline:none;background:#fff">';
+  h+='<span id="tkKwClear" onclick="setTkKw(\'\')" style="display:'+(_tkKw?'flex':'none')+';align-items:center;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--t2);font-size:.8rem;cursor:pointer">清空</span>';
   h+='</div>';
   // 状态筛选按钮
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
@@ -2048,54 +2080,78 @@ function renderTkOrders(el, d){
   h+='<button onclick="setTkFilter(\'intransit\')" style="padding:6px 12px;border-radius:16px;border:none;background:'+(_tkFilter==='intransit'?'#3b82f6':'#e2e8f0')+';color:'+(_tkFilter==='intransit'?'#fff':'var(--t2)')+';font-size:.75rem;cursor:pointer;font-weight:600">🚚 在途 '+allOrders.filter(function(o){var t=trackStatus(o).text;return t!=='已签收'&&t!=='已取消'&&t!=='驿站未取'&&t!=='待领取'&&t!=='驿站'&&t!=='暂存'&&o.shipment_num}).length+'</button>';
   h+='<button onclick="setTkFilter(\'pickup\')" style="padding:6px 12px;border-radius:16px;border:none;background:'+(_tkFilter==='pickup'?'#eab308':'#e2e8f0')+';color:'+(_tkFilter==='pickup'?'#fff':'var(--t2)')+';font-size:.75rem;cursor:pointer;font-weight:600">📮 驿站未取 '+allOrders.filter(function(o){var t=trackStatus(o).text;return t==='待领取'||t==='驿站未取'||t==='驿站'||t==='暂存'}).length+'</button>';
   h+='</div>';
+  // 卡片区（关键词变化只重绘这里）
+  h+='<div id="tkCards">'+tkCardsHtml(orders)+'</div>';
 
-  orders.forEach(function(o,i){
+  var more=total>_tkPage*50;
+  if(more){
+    h+='<div style="text-align:center;margin:10px 0"><button onclick="tkSearch('+(_tkPage+1)+')" style="padding:8px 24px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;font-size:.85rem;cursor:pointer">📄 下一页</button></div>';
+  }
+
+  el.innerHTML=h;
+}
+
+// 订单卡片列表：书名 + 状态置顶，单号行带「复制单号」
+function tkCardsHtml(orders){
+  if(!orders.length){
+    return '<div class="empty-state" style="padding:24px">未找到匹配的订单，换个书名 / 书号 / 单号关键词试试</div>';
+  }
+  var h='';
+  orders.forEach(function(o){
+    var oi=_tkOrders.indexOf(o);
     var items=o.items||[];
     var hasTrack=o.shipment_num&&o.shipment_num.length>0;
     var st=trackStatus(o);
+    var canceled=(st.text==='已取消');
+    var firstTitle=items.length?(items[0].name||'?'):'（无书籍信息）';
+    if(items.length>1)firstTitle+=' 等'+items.length+'本';
 
-    h+='<div class="tk-order" id="tko_'+i+'" style="margin-bottom:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff">';
+    h+='<div class="tk-order" id="tko_'+oi+'" style="margin-bottom:10px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff">';
 
-    // 第一行：快递单号（左侧）+ 收件人（右侧）
-    h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px">';
+    // 第一行：书名 + 物流状态
+    h+='<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">';
+    h+='<div style="flex:1;min-width:0;font-size:.92rem;font-weight:700;color:var(--brand-ink);line-height:1.45;word-break:break-all">📖 '+esc(firstTitle)+'</div>';
+    h+='<span style="flex-shrink:0;font-size:.72rem;padding:3px 10px;border-radius:12px;color:#fff;background:'+st.cls+';font-weight:600;white-space:nowrap">'+st.text+'</span>';
+    h+='</div>';
+
+    // 第二行：快递单号 + 复制单号
+    h+='<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">';
     if(hasTrack){
-      var tn = o.shipment_num||'';
-      h+='<div style="flex:1;min-width:160px;line-height:1.4">';
-      h+='<div style="font-family:monospace;font-size:.9rem;color:var(--brand-ink);font-weight:700;word-break:break-all">📮 '+(o.shipping_company?o.shipping_company+' ':'')+tn+'</div>';
-      h+='</div>';
+      var tn=(o.shipment_num||'').replace(/[^0-9A-Za-z-]/g,'');
+      h+='<span style="font-family:monospace;font-size:.9rem;color:var(--brand-ink);font-weight:700;word-break:break-all">📮 '+esc(o.shipping_company||'')+' '+esc(o.shipment_num||'')+'</span>';
+      if(!canceled){
+        h+='<span data-tn="'+tn+'" onclick="copyTkNum(this.getAttribute(\'data-tn\'))" style="padding:5px 12px;border-radius:8px;background:var(--brand-ink);color:#fff;font-size:.75rem;cursor:pointer;font-weight:600">📋 复制单号</span>';
+      }
     }else{
-      var noShipTxt=(st&&st.text==='已取消')?'已取消':'尚未发货';
-      var noShipCls=(st&&st.text==='已取消')?'#9ca3af':'var(--t2)';
-      h+='<div style="flex:1;min-width:160px;line-height:1.4"><span style="font-size:.85rem;color:'+noShipCls+'">📮 '+noShipTxt+'</span></div>';
+      var noShipTxt=canceled?'已取消':'尚未发货';
+      h+='<span style="font-size:.85rem;color:'+(canceled?'#9ca3af':'var(--t2)')+'">📮 '+noShipTxt+'</span>';
+      if(canceled)h+='<span style="font-size:.7rem;color:#9ca3af">订单已取消</span>';
     }
-    h+='<span style="font-size:.85rem;font-weight:600;color:#a9446f;white-space:nowrap;padding-top:2px">👤 '+(o.receiver_name||'收件人')+'</span>';
-    // 下单时间（created_time 为秒级时间戳）
+    h+='</div>';
+
+    // 第三行：收件人 + 下单时间
     var cts=o.created_time||0;
     var ct='';
-    if(cts){var d=new Date(cts*1000);ct=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
-    h+='<span style="font-size:.72rem;color:var(--t3);white-space:nowrap;padding-top:3px">🕒 '+(ct||'')+'</span>';
+    if(cts){var dd=new Date(cts*1000);ct=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0')+' '+String(dd.getHours()).padStart(2,'0')+':'+String(dd.getMinutes()).padStart(2,'0');}
+    h+='<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">';
+    h+='<span style="font-size:.78rem;font-weight:600;color:#a9446f">👤 '+esc(o.receiver_name||'收件人')+'</span>';
+    h+='<span style="font-size:.72rem;color:var(--t3);white-space:nowrap">🕒 '+(ct||'')+'</span>';
     h+='</div>';
 
-    // 第二行：物流状态标签 + 复制按钮（间距拉开）
-    h+='<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
-    if(st.text==='已取消'){
-      h+='<span style="font-size:.72rem;padding:3px 10px;border-radius:12px;color:#fff;background:'+st.cls+'">'+st.text+'</span>';
-      h+='<span style="font-size:.7rem;color:#9ca3af">订单已取消</span>';
-    }else if(hasTrack){
-      h+='<span style="font-size:.72rem;padding:3px 10px;border-radius:12px;color:#fff;background:'+st.cls+'">'+st.text+'</span>';
-      h+='<span onclick="copyTrack('+i+')" style="padding:5px 12px;border-radius:8px;background:var(--brand-ink);color:#fff;font-size:.75rem;cursor:pointer;font-weight:600">📋 复制物流</span>';
-      h+='<span onclick="toggleTrackDetail('+i+')" style="padding:5px 12px;border-radius:8px;border:1px solid #a855f7;background:#fff;color:#a855f7;font-size:.75rem;cursor:pointer;font-weight:600" id="tkdBtn_'+i+'">🗺️ 物流轨迹</span>';
-    }else{
-      h+='<span style="font-size:.72rem;padding:3px 10px;border-radius:12px;color:#fff;background:var(--t2)">'+st.text+'</span>';
+    // 第四行：复制物流 / 轨迹按钮
+    if(hasTrack&&!canceled){
+      h+='<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
+      h+='<span onclick="copyTrack('+oi+')" style="padding:5px 12px;border-radius:8px;background:var(--brand-ink);color:#fff;font-size:.75rem;cursor:pointer;font-weight:600">📋 复制物流</span>';
+      h+='<span onclick="toggleTrackDetail('+oi+')" style="padding:5px 12px;border-radius:8px;border:1px solid #a855f7;background:#fff;color:#a855f7;font-size:.75rem;cursor:pointer;font-weight:600" id="tkdBtn_'+oi+'">🗺️ 物流轨迹</span>';
+      h+='</div>';
     }
-    h+='</div>';
 
     // 物流轨迹展开区（默认隐藏）
     if(hasTrack){
-      h+='<div id="tkd_'+i+'" style="display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;max-height:280px;overflow-y:auto;background:#faf5ff;border-radius:10px;padding:10px">';
+      h+='<div id="tkd_'+oi+'" style="display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;max-height:280px;overflow-y:auto;background:#faf5ff;border-radius:10px;padding:10px">';
       var lg=o.logistic||[];
       if(lg.length){
-        lg.forEach(function(l,li){
+        lg.forEach(function(l){
           var t=l.time||l.ftime||'';
           var status=l.status||'';
           var loc=l.location||'';
@@ -2114,31 +2170,25 @@ function renderTkOrders(el, d){
       h+='</div>';
     }
 
-    // 第三行：书籍（行间距拉开，长书名自动换行）
+    // 书籍明细
     if(items.length){
-      h+='<div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">';
+      h+='<div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">';
       h+='<div style="font-size:.72rem;color:#a9446f;font-weight:600;margin-bottom:4px">📚 共 '+sumQty(items)+' 本书</div>';
       items.forEach(function(it){
         var isbn=it.isbn||'';
-        h+='<div style="padding:5px 0;font-size:.84rem;line-height:1.5;word-break:break-all">';
-        h+='<span style="color:#a9446f">📖 '+(it.name||'?')+'</span>';
-        if(isbn)h+='<span style="color:var(--t2);font-size:.72rem">  '+isbn+'</span>';
+        h+='<div style="padding:4px 0;font-size:.84rem;line-height:1.5;word-break:break-all">';
+        h+='<span style="color:#a9446f">📖 '+esc(it.name||'?')+'</span>';
+        if(isbn)h+='<span style="color:var(--t2);font-size:.72rem">  '+esc(isbn)+'</span>';
         h+='</div>';
       });
       h+='</div>';
     }else{
-      h+='<div style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;font-size:.78rem;color:var(--t3)">📚 0 本（无书籍信息）</div>';
+      h+='<div style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px;font-size:.78rem;color:var(--t3)">📚 0 本（无书籍信息）</div>';
     }
 
     h+='</div>';
   });
-
-  var more=d.total>d.page*d.page_size;
-  if(more){
-    h+='<div style="text-align:center;margin:10px 0"><button onclick="tkSearch('+(_tkPage+1)+')" style="padding:8px 24px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;font-size:.85rem;cursor:pointer">📄 下一页</button></div>';
-  }
-
-  el.innerHTML=h;
+  return h;
 }
 
 function copyTkNum(tn){
