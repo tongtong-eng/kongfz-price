@@ -234,6 +234,8 @@ def _parse_item(item):
         "itemId": item.get("itemId"),
         "shopId": item.get("shopId"),
         "link": item.get("link", {}).get("pc", "") or "",
+        # 封面图（店铺实拍）：优先大图，退化小图
+        "img": (item.get("imgBigUrl") or item.get("imgUrl") or "").strip(),
     }
 
 

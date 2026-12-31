@@ -757,7 +757,7 @@ function sh(data){
     html+='</div>';
   }
   html+='<div class="summary"><div class="s-card blue"><div class="n">'+data.length+'</div><div class="l">查询</div></div><div class="s-card green"><div class="n">'+ok.length+'</div><div class="l">查到</div></div><div class="s-card amber"><div class="n">'+(data.length-ok.length)+'</div><div class="l">异常</div></div>';
-  if(pd.length){var tot=0;pd.forEach(function(r){tot+=r.cheapest.total});html+='<div class="s-card green"><div class="n">¥'+tot.toFixed(1)+'</div><div class="l">最低总价</div></div><div class="s-card" style="background:var(--brand-soft)"><div class="n" style="color:#10b981;font-size:1.1rem">¥'+pkgSuggest(tot,pd.length).toFixed(1)+'</div><div class="l">建议售价</div></div>'+(hc>0?'<div style="grid-column:1/-1;font-size:.7rem;color:var(--t3);text-align:center;margin-top:-2px">🛌 已自动排除 '+hc+' 个休假/异常店铺的商品</div>':'')+(so>0?'<div style="grid-column:1/-1;font-size:.7rem;color:var(--t3);text-align:center;margin-top:-2px">已自动排除 '+so+' 个已售罄商品</div>':'')+'<div style="grid-column:1/-1;text-align:center;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button onclick="ba()" style="padding:8px 24px;border-radius:8px;border:none;background:var(--brand);color:#fff;cursor:pointer;font-weight:600;font-size:1rem;box-shadow:0 2px 8px rgba(220,38,38,.3)">🛒 一键加购全部 '+pd.length+' 本</button><button onclick="clearAllCart()" style="padding:8px 24px;border-radius:8px;border:none;background:var(--t2);color:#fff;cursor:pointer;font-weight:500;font-size:1rem">🗑️ 清空购物车</button><button onclick="copyToBuyer()" style="padding:8px 24px;border-radius:8px;border:none;background:#a855f7;color:#fff;cursor:pointer;font-weight:600;font-size:1rem;box-shadow:0 2px 8px rgba(37,99,235,.3)">📤 复制给买家</button></div>'}
+  if(pd.length){var tot=0;pd.forEach(function(r){tot+=r.cheapest.total});html+='<div class="s-card green"><div class="n">¥'+tot.toFixed(1)+'</div><div class="l">最低总价</div></div><div class="s-card" style="background:var(--brand-soft)"><div class="n" style="color:#10b981;font-size:1.1rem">¥'+pkgSuggest(tot,pd.length).toFixed(1)+'</div><div class="l">建议售价</div></div>'+(hc>0?'<div style="grid-column:1/-1;font-size:.7rem;color:var(--t3);text-align:center;margin-top:-2px">🛌 已自动排除 '+hc+' 个休假/异常店铺的商品</div>':'')+(so>0?'<div style="grid-column:1/-1;font-size:.7rem;color:var(--t3);text-align:center;margin-top:-2px">已自动排除 '+so+' 个已售罄商品</div>':'')+'<div style="grid-column:1/-1;text-align:center;margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button onclick="ba()" style="padding:8px 24px;border-radius:8px;border:none;background:var(--brand);color:#fff;cursor:pointer;font-weight:600;font-size:1rem;box-shadow:0 2px 8px rgba(220,38,38,.3)">🛒 一键加购全部 '+pd.length+' 本</button><button onclick="clearAllCart()" style="padding:8px 24px;border-radius:8px;border:none;background:var(--t2);color:#fff;cursor:pointer;font-weight:500;font-size:1rem">🗑️ 清空购物车</button><button onclick="copyToBuyer()" style="padding:8px 24px;border-radius:8px;border:none;background:#a855f7;color:#fff;cursor:pointer;font-weight:600;font-size:1rem;box-shadow:0 2px 8px rgba(37,99,235,.3)">📤 复制给买家</button><button onclick="quoteTableImage()" style="padding:8px 24px;border-radius:8px;border:none;background:#0ea5e9;color:#fff;cursor:pointer;font-weight:600;font-size:1rem;box-shadow:0 2px 8px rgba(14,165,233,.3)">🖼️ 清单图片</button></div>'}
   html+='</div>';
   data.forEach(function(r){
     if(r.error){html+='<div class="card" style="border-left:3px solid var(--warn)"><div style="font-family:monospace;font-size:.75rem;color:var(--t3)">'+esc(r.isbn)+'</div><div style="color:var(--warn);font-size:.8rem;margin-top:2px">'+esc(r.error)+'</div></div>'}
@@ -796,6 +796,7 @@ function sh(data){
 }
 
 // 查候选店库存 + 显示多套建议价
+var _stockMap={};
 function queryStock(data){
   var qtyEl=id('qtyInput');
   var qty=parseInt((qtyEl&&qtyEl.value)||'1',10);
@@ -817,6 +818,7 @@ function queryStock(data){
   fj('/api/stock?items='+encodeURIComponent(queryPairs.join(',')))
     .then(function(d){
       var stock=d.stock||{};
+      _stockMap=stock;
       // 填充每行的库存
       (data||[]).forEach(function(r){
         if(!r||!r.cheapest)return;
@@ -1137,6 +1139,144 @@ function txtToImage(txt,title){
   showImgModal(c.toDataURL('image/png'));
 }
 
+// ── 清单图片：封面|书名|书号|库存|建议价格 一张图直接转发买家 ──
+function quoteTableImage(){
+  var ok=(L||[]).filter(function(r){return r&&r.cheapest});
+  if(!ok.length){toast('无数据');return}
+  toast('正在生成图片…');
+  var rows=ok.map(function(r){
+    var c=r.cheapest, st=_stockMap[c.itemId];
+    return {
+      title:(r.title||'—'),
+      isbn:(r.isbn||''),
+      img:(c.img||''),
+      stock:(st===undefined||st===null)?null:st,
+      price:singleSuggest(c.price+c.shipping)
+    };
+  });
+  // 预加载封面（kfzimg 允许跨域；加载失败/超时给占位）
+  Promise.all(rows.map(function(row){
+    return new Promise(function(res){
+      if(!row.img){row._img=null;res();return}
+      var im=new Image();im.crossOrigin='anonymous';
+      var done=false;
+      function fin(v){if(done)return;done=true;row._img=v;res()}
+      im.onload=function(){fin(im)};
+      im.onerror=function(){fin(null)};
+      setTimeout(function(){fin(null)},6000);
+      im.src=row.img;
+    });
+  })).then(function(){
+    try{showImgModal(buildQuoteTableCanvas(rows).toDataURL('image/png'));}
+    catch(e){toast('生成失败：'+(e&&e.message||e))}
+  });
+}
+
+// 按宽度折行，超出行数末行加省略号
+function _wrapLines(ctx,text,maxW,maxLines){
+  var lines=[],cur='';
+  text=String(text||'');
+  for(var i=0;i<text.length;i++){
+    var t=cur+text[i];
+    if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=text[i]}
+    else cur=t;
+  }
+  if(cur||!lines.length)lines.push(cur);
+  if(lines.length>maxLines){
+    lines=lines.slice(0,maxLines);
+    var last=lines[maxLines-1];
+    while(last.length&&ctx.measureText(last+'…').width>maxW)last=last.slice(0,-1);
+    lines[maxLines-1]=last+'…';
+  }
+  return lines;
+}
+
+function buildQuoteTableCanvas(rows){
+  var W=900,pad=24,tbW=W-pad*2;            // 表格宽 852
+  var cols=[100,340,178,84,150];            // 封面 书名 书号 库存 建议价格
+  var aligns=['center','left','left','center','center'];
+  var headH=46,rowH=112,topH=96,footH=56;
+  var H=topH+headH+rows.length*rowH+footH;
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  var ctx=c.getContext('2d');
+  var FONT='-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
+  // 顶部品牌色条
+  var g=ctx.createLinearGradient(0,0,W,0);
+  g.addColorStop(0,'#E25A8F');g.addColorStop(1,'#FF8FB1');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,8);
+  // 标题
+  ctx.textBaseline='alphabetic';ctx.textAlign='left';
+  ctx.fillStyle='#5C2740';ctx.font='bold 24px '+FONT;
+  ctx.fillText('书名清单',pad,50);
+  var d=new Date();
+  var ds=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  ctx.fillStyle='#96607A';ctx.font='14px '+FONT;
+  ctx.fillText('共 '+rows.length+' 本 · '+ds,pad,74);
+  // 表头
+  var hy=topH;
+  ctx.fillStyle='#FFF0F6';ctx.fillRect(pad,hy,tbW,headH);
+  var heads=['封面','书名','书号','库存','建议价格'];
+  var cx=pad;
+  ctx.font='bold 16px '+FONT;ctx.fillStyle='#7A3D58';ctx.textBaseline='middle';
+  heads.forEach(function(h,i){
+    if(aligns[i]==='center'){ctx.textAlign='center';ctx.fillText(h,cx+cols[i]/2,hy+headH/2+1)}
+    else{ctx.textAlign='left';ctx.fillText(h,cx+12,hy+headH/2+1)}
+    cx+=cols[i];
+  });
+  // 数据行
+  rows.forEach(function(row,ri){
+    var ry=hy+headH+ri*rowH;
+    if(ri%2===1){ctx.fillStyle='#FFFBFD';ctx.fillRect(pad,ry,tbW,rowH)}
+    var x=pad;
+    // 封面
+    var bw=68,bh=92,bx=x+cols[0]/2,by=ry+rowH/2;
+    ctx.fillStyle='#F6F1F4';ctx.fillRect(bx-bw/2,by-bh/2,bw,bh);
+    var im=row._img;
+    if(im&&im.naturalWidth){
+      var sc=Math.min(bw/im.naturalWidth,bh/im.naturalHeight);
+      var dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;
+      ctx.drawImage(im,bx-dw/2,by-dh/2,dw,dh);
+    }else{
+      ctx.fillStyle='#B9A3AF';ctx.font='12px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('无图',bx,by+1);
+    }
+    ctx.strokeStyle='#EADCE4';ctx.lineWidth=1;ctx.strokeRect(bx-bw/2+.5,by-bh/2+.5,bw-1,bh-1);
+    x+=cols[0];
+    // 书名（最多 3 行，垂直居中）
+    ctx.fillStyle='#1F1F23';ctx.font='bold 16px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
+    var tl=_wrapLines(ctx,row.title,cols[1]-24,3),lh=23;
+    var ty=ry+rowH/2-(tl.length-1)*lh/2;
+    tl.forEach(function(ln,li){ctx.fillText(ln,x+12,ty+li*lh)});
+    x+=cols[1];
+    // 书号
+    ctx.fillStyle='#55555E';ctx.font='14px "SF Mono",Menlo,Consolas,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText(row.isbn,x+12,ry+rowH/2);
+    x+=cols[2];
+    // 库存
+    ctx.textAlign='center';
+    if(row.stock===null){ctx.fillStyle='#9A9AA3';ctx.font='15px '+FONT;ctx.fillText('—',x+cols[3]/2,ry+rowH/2)}
+    else{
+      ctx.fillStyle=row.stock<3?'#C2410C':'#1F1F23';ctx.font='bold 18px '+FONT;
+      ctx.fillText(String(row.stock),x+cols[3]/2,ry+rowH/2);
+    }
+    x+=cols[3];
+    // 建议价格
+    ctx.fillStyle='#E25A8F';ctx.font='bold 21px '+FONT;ctx.textAlign='center';
+    ctx.fillText('¥'+row.price.toFixed(1),x+cols[4]/2,ry+rowH/2);
+    // 行分隔线
+    ctx.strokeStyle='#F0E1E9';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(pad,ry+rowH+.5);ctx.lineTo(pad+tbW,ry+rowH+.5);ctx.stroke();
+  });
+  // 表格外框
+  ctx.strokeStyle='#F3D3E0';ctx.lineWidth=1;
+  ctx.strokeRect(pad+.5,hy+.5,tbW-1,headH+rows.length*rowH-1);
+  // 页脚
+  ctx.fillStyle='#96607A';ctx.font='14px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('共 '+rows.length+' 本',W/2,hy+headH+rows.length*rowH+30);
+  return c;
+}
+
 // 展示清单图片弹窗（提示长按保存，再发闲鱼）
 function showImgModal(dataUrl){
   var old=document.getElementById('cm');
@@ -1152,6 +1292,7 @@ function showImgModal(dataUrl){
     '<div style="font-size:.85rem;font-weight:600;color:#a855f7;background:#f3e8ff;border-radius:8px;padding:7px 10px;margin-bottom:8px">👉 长按下方图片 → 点「存储图像」保存到相册 → 去闲鱼发这张图（图片不受字数限制）</div>'+
     '<img src="'+dataUrl+'" style="width:100%;border-radius:8px;border:1px solid var(--line);flex:1;min-height:0;object-fit:contain" alt="报价清单">'+
     '<div style="display:flex;gap:8px;margin-top:10px;justify-content:flex-end">'+
+      '<a href="'+dataUrl+'" download="书名清单.png" style="padding:8px 16px;border-radius:8px;border:1px solid #0ea5e9;background:#e0f2fe;color:#0369a1;cursor:pointer;font-size:.85rem;text-decoration:none">⬇️ 下载图片</a>'+
       '<button onclick="document.getElementById(\'cm\').remove()" style="padding:8px 20px;border-radius:8px;border:1px solid #e2e8f0;background:#fff;color:var(--t2);cursor:pointer;font-size:.85rem">关闭</button>'+
     '</div>';
   m.appendChild(box);
