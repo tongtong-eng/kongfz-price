@@ -1145,12 +1145,11 @@ function quoteTableImage(){
   if(!ok.length){toast('无数据');return}
   toast('正在生成图片…');
   var rows=ok.map(function(r){
-    var c=r.cheapest, st=_stockMap[c.itemId];
+    var c=r.cheapest;
     return {
       title:(r.title||'—'),
       isbn:(r.isbn||''),
       img:(c.img||''),
-      stock:(st===undefined||st===null)?null:st,
       price:singleSuggest(c.price+c.shipping)
     };
   });
@@ -1193,9 +1192,9 @@ function _wrapLines(ctx,text,maxW,maxLines){
 
 function buildQuoteTableCanvas(rows){
   var W=900,pad=24,tbW=W-pad*2;            // 表格宽 852
-  var cols=[100,340,178,84,150];            // 封面 书名 书号 库存 建议价格
-  var aligns=['center','left','left','center','center'];
-  var headH=46,rowH=112,topH=96,footH=56;
+  var cols=[132,380,186,154];               // 封面 书名 书号 建议价格
+  var aligns=['center','left','left','center'];
+  var headH=46,rowH=156,topH=96,footH=56;
   var H=topH+headH+rows.length*rowH+footH;
   var c=document.createElement('canvas');c.width=W;c.height=H;
   var ctx=c.getContext('2d');
@@ -1216,7 +1215,7 @@ function buildQuoteTableCanvas(rows){
   // 表头
   var hy=topH;
   ctx.fillStyle='#FFF0F6';ctx.fillRect(pad,hy,tbW,headH);
-  var heads=['封面','书名','书号','库存','建议价格'];
+  var heads=['封面','书名','书号','建议价格'];
   var cx=pad;
   ctx.font='bold 16px '+FONT;ctx.fillStyle='#7A3D58';ctx.textBaseline='middle';
   heads.forEach(function(h,i){
@@ -1229,8 +1228,8 @@ function buildQuoteTableCanvas(rows){
     var ry=hy+headH+ri*rowH;
     if(ri%2===1){ctx.fillStyle='#FFFBFD';ctx.fillRect(pad,ry,tbW,rowH)}
     var x=pad;
-    // 封面
-    var bw=68,bh=92,bx=x+cols[0]/2,by=ry+rowH/2;
+    // 封面（大图，看得清）
+    var bw=96,bh=132,bx=x+cols[0]/2,by=ry+rowH/2;
     ctx.fillStyle='#F6F1F4';ctx.fillRect(bx-bw/2,by-bh/2,bw,bh);
     var im=row._img;
     if(im&&im.naturalWidth){
@@ -1243,27 +1242,19 @@ function buildQuoteTableCanvas(rows){
     }
     ctx.strokeStyle='#EADCE4';ctx.lineWidth=1;ctx.strokeRect(bx-bw/2+.5,by-bh/2+.5,bw-1,bh-1);
     x+=cols[0];
-    // 书名（最多 3 行，垂直居中）
-    ctx.fillStyle='#1F1F23';ctx.font='bold 16px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
-    var tl=_wrapLines(ctx,row.title,cols[1]-24,3),lh=23;
+    // 书名（最多 4 行，垂直居中）
+    ctx.fillStyle='#1F1F23';ctx.font='bold 17px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
+    var tl=_wrapLines(ctx,row.title,cols[1]-28,4),lh=24;
     var ty=ry+rowH/2-(tl.length-1)*lh/2;
-    tl.forEach(function(ln,li){ctx.fillText(ln,x+12,ty+li*lh)});
+    tl.forEach(function(ln,li){ctx.fillText(ln,x+14,ty+li*lh)});
     x+=cols[1];
     // 书号
-    ctx.fillStyle='#55555E';ctx.font='14px "SF Mono",Menlo,Consolas,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillStyle='#55555E';ctx.font='15px "SF Mono",Menlo,Consolas,monospace';ctx.textAlign='left';ctx.textBaseline='middle';
     ctx.fillText(row.isbn,x+12,ry+rowH/2);
     x+=cols[2];
-    // 库存
-    ctx.textAlign='center';
-    if(row.stock===null){ctx.fillStyle='#9A9AA3';ctx.font='15px '+FONT;ctx.fillText('—',x+cols[3]/2,ry+rowH/2)}
-    else{
-      ctx.fillStyle=row.stock<3?'#C2410C':'#1F1F23';ctx.font='bold 18px '+FONT;
-      ctx.fillText(String(row.stock),x+cols[3]/2,ry+rowH/2);
-    }
-    x+=cols[3];
     // 建议价格
-    ctx.fillStyle='#E25A8F';ctx.font='bold 21px '+FONT;ctx.textAlign='center';
-    ctx.fillText('¥'+row.price.toFixed(1),x+cols[4]/2,ry+rowH/2);
+    ctx.fillStyle='#E25A8F';ctx.font='bold 24px '+FONT;ctx.textAlign='center';
+    ctx.fillText('¥'+row.price.toFixed(1),x+cols[3]/2,ry+rowH/2);
     // 行分隔线
     ctx.strokeStyle='#F0E1E9';ctx.lineWidth=1;
     ctx.beginPath();ctx.moveTo(pad,ry+rowH+.5);ctx.lineTo(pad+tbW,ry+rowH+.5);ctx.stroke();
