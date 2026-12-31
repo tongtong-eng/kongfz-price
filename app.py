@@ -70,11 +70,16 @@ import kongfz_cookie
 COOKIE_FILE = os.path.join(DATA_DIR, ".kongfz_cookies.json")
 kongfz_cookie.STORAGE_FILE = COOKIE_FILE
 
-# 首次部署：从环境变量读取 Cookie
+# 首次部署：仅在本地还没有 Cookie 文件时，用环境变量做初始化种子
+# 注意：已有文件绝不覆盖 —— 环境变量里往往是旧 Cookie，一旦失效，
+# 每次重启/部署都会把页面上刚更新好的有效 Cookie 冲掉（本次故障的根因）
 _kfz_cookie_env = os.environ.get("KONGFZ_COOKIE", "").strip()
-if _kfz_cookie_env:
-    if not os.path.exists(COOKIE_FILE) or not kongfz_cookie.test_cookie(_kfz_cookie_env):
+if _kfz_cookie_env and not os.path.exists(COOKIE_FILE):
+    _env_ok = kongfz_cookie.test_cookie(_kfz_cookie_env)
+    if _env_ok:
         kongfz_cookie.save_cookie(_kfz_cookie_env, verified=True)
+    else:
+        kongfz_cookie.save_cookie(_kfz_cookie_env, verified=False)
     try:
         del os.environ["KONGFZ_COOKIE"]
     except KeyError:
